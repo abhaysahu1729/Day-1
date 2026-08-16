@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premium EMI Calculator</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#1e3c72,#2a5298,#00c6ff);
+    overflow:hidden;
+}
+
+/* Animated Background */
+body::before{
+    content:"";
+    position:absolute;
+    width:700px;
+    height:700px;
+    background:rgba(255,255,255,.08);
+    border-radius:50%;
+    top:-250px;
+    left:-200px;
+    animation:float 8s infinite alternate;
+}
+
+body::after{
+    content:"";
+    position:absolute;
+    width:500px;
+    height:500px;
+    background:rgba(255,255,255,.06);
+    border-radius:50%;
+    bottom:-150px;
+    right:-120px;
+    animation:float2 10s infinite alternate;
+}
+
+@keyframes float{
+from{transform:translateY(0);}
+to{transform:translateY(60px);}
+}
+
+@keyframes float2{
+from{transform:translateY(0);}
+to{transform:translateY(-50px);}
+}
+
+.container{
+    position:relative;
+    z-index:10;
+    width:950px;
+    background:rgba(255,255,255,.15);
+    backdrop-filter:blur(20px);
+    border-radius:25px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    overflow:hidden;
+    box-shadow:0 30px 60px rgba(0,0,0,.3);
+}
+
+.left{
+    padding:40px;
+    background:rgba(255,255,255,.08);
+}
+
+.right{
+    padding:40px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+}
+
+h1{
+    color:white;
+    margin-bottom:25px;
+    text-align:center;
+}
+
+.inputBox{
+    margin-bottom:25px;
+}
+
+label{
+    color:white;
+    display:block;
+    margin-bottom:8px;
+    font-weight:600;
+}
+
+input[type=number]{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:12px;
+    font-size:17px;
+}
+
+input[type=range]{
+    width:100%;
+    accent-color:#00ffcc;
+}
+
+.value{
+    color:#fff;
+    text-align:right;
+    margin-top:5px;
+}
+
+button{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:12px;
+    background:linear-gradient(90deg,#00e676,#00c853);
+    color:white;
+    font-size:18px;
+    cursor:pointer;
+    transition:.3s;
+    font-weight:bold;
+}
+
+button:hover{
+    transform:scale(1.03);
+}
+
+.card{
+    width:100%;
+    background:white;
+    border-radius:15px;
+    padding:18px;
+    margin-bottom:15px;
+    box-shadow:0 10px 20px rgba(0,0,0,.15);
+}
+
+.card h3{
+    color:#666;
+    font-size:15px;
+}
+
+.card h2{
+    margin-top:5px;
+    color:#0d47a1;
+}
+
+canvas{
+    margin-top:20px;
+    width:280px !important;
+    height:280px !important;
+}
+
+@media(max-width:900px){
+.container{
+grid-template-columns:1fr;
+width:95%;
+}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="left">
+
+<h1>💰 EMI Calculator</h1>
+
+<div class="inputBox">
+<label>Loan Amount</label>
+<input type="number" id="loan" value="1000000">
+<input type="range" id="loanRange" min="100000" max="10000000" step="10000" value="1000000">
+<div class="value">₹ <span id="loanValue">1000000</span></div>
+</div>
+
+<div class="inputBox">
+<label>Interest Rate (%)</label>
+<input type="number" id="rate" value="8.5" step="0.1">
+<input type="range" id="rateRange" min="1" max="20" step="0.1" value="8.5">
+<div class="value"><span id="rateValue">8.5</span>%</div>
+</div>
+
+<div class="inputBox">
+<label>Loan Tenure (Years)</label>
+<input type="number" id="year" value="20">
+<input type="range" id="yearRange" min="1" max="40" value="20">
+<div class="value"><span id="yearValue">20</span> Years</div>
+</div>
+
+<button onclick="calculate()">Calculate EMI</button>
+
+</div>
+
+<div class="right">
+
+<div class="card">
+<h3>Monthly EMI</h3>
+<h2 id="emi">₹0</h2>
+</div>
+
+<div class="card">
+<h3>Total Interest</h3>
+<h2 id="interest">₹0</h2>
+</div>
+
+<div class="card">
+<h3>Total Payment</h3>
+<h2 id="payment">₹0</h2>
+</div>
+
+<canvas id="chart"></canvas>
+
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+const ids=["loan","rate","year"];
+const ranges=["loanRange","rateRange","yearRange"];
+const values=["loanValue","rateValue","yearValue"];
+
+for(let i=0;i<ids.length;i++){
+
+document.getElementById(ids[i]).oninput=function(){
+document.getElementById(ranges[i]).value=this.value;
+document.getElementById(values[i]).innerHTML=this.value;
+calculate();
+}
+
+document.getElementById(ranges[i]).oninput=function(){
+document.getElementById(ids[i]).value=this.value;
+document.getElementById(values[i]).innerHTML=this.value;
+calculate();
+}
+
+}
+
+let chart;
+
+function calculate(){
+
+let P=parseFloat(document.getElementById("loan").value);
+let annual=parseFloat(document.getElementById("rate").value);
+let years=parseFloat(document.getElementById("year").value);
+
+let r=annual/12/100;
+let n=years*12;
+
+let emi=(P*r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1);
+
+let total=emi*n;
+let interest=total-P;
+
+document.getElementById("emi").innerHTML=
+"₹ "+emi.toLocaleString("en-IN",{maximumFractionDigits:2});
+
+document.getElementById("interest").innerHTML=
+"₹ "+interest.toLocaleString("en-IN",{maximumFractionDigits:2});
+
+document.getElementById("payment").innerHTML=
+"₹ "+total.toLocaleString("en-IN",{maximumFractionDigits:2});
+
+if(chart) chart.destroy();
+
+chart=new Chart(document.getElementById("chart"),{
+
+type:"doughnut",
+
+data:{
+labels:["Principal","Interest"],
+datasets:[{
+data:[P,interest],
+backgroundColor:[
+"#00c853",
+"#ff5252"
+],
+borderWidth:3
+}]
+},
+
+options:{
+plugins:{
+legend:{
+labels:{
+color:"#fff",
+font:{
+size:14
+}
+}
+}
+},
+cutout:"70%",
+animation:{
+animateRotate:true,
+duration:1200
+}
+}
+
+});
+
+}
+
+calculate();
+
+</script>
+
+</body>
+</html>
